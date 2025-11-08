@@ -1,0 +1,33 @@
+# -------------------------------
+# Stage 1: Build Stage
+# -------------------------------
+FROM maven:3.9.4-eclipse-temurin-21 AS builder
+
+WORKDIR /app
+
+# Copy Maven settings (optional mirror for stability)
+COPY settings.xml /root/.m2/settings.xml
+
+# Copy pom.xml and download dependencies
+COPY pom.xml .
+RUN mvn dependency:go-offline -B
+
+# Copy source code and build the application
+COPY src ./src
+RUN mvn clean package -DskipTests
+
+# -------------------------------
+# Stage 2: Run Stage
+# -------------------------------
+FROM eclipse-temurin:21-jdk
+
+WORKDIR /app
+
+# Copy the jar from builder stage
+COPY --from=builder /app/target/*.jar app.jar
+
+# Expose Spring Boot port (change if needed)
+EXPOSE 8080
+
+# Run the application
+ENTRYPOINT ["java", "-jar", "app.jar"]
